@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { User, CheckCircle, Clock, Edit, Eye, Mail, Phone, ChevronDown, ChevronUp, Calendar, UserCheck, Timer, AlertCircle, Hash, Paperclip, ClockCheck, Inbox, Star } from 'lucide-react';
+import { User, CheckCircle, Clock, Edit, Eye, FileText, Film, Image as ImageIcon, Mail, Phone, ChevronDown, ChevronUp, Calendar, UserCheck, Timer, AlertCircle, Hash, Paperclip, ClockCheck, Inbox, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getTopicContent, handleRenderStar } from '../../../hooks/useGrievanceTable';
 import { ConfirmationStatusBadge, WinnerStatusBadge, isGrievanceWinner } from '../../GrievanceStatusBadges';
+import { getAttachmentSummaryType, parseAttachmentPaths } from '../../../lib/fileUtils';
 
 const handleStatus = (data, t) => {
     if(!data) return <></>;
@@ -115,11 +116,33 @@ const PraiseCard = ({
                         </div>
                     </div>
 
-                        {/* User Upload Image Indicator */}
-                            {data.IMAGES_COUNT > 0 && (
-                                <button 
-                                    className="flex items-center justify-center w-11 h-11 rounded bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 shrink-0 hover:bg-violet-200 dark:hover:bg-violet-900/50 transition-colors"
-                                    title="Xem ảnh đính kèm từ người dùng"
+                        {/* User Upload Attachment Indicator */}
+                        {(() => {
+                            const attachmentPaths = parseAttachmentPaths(data.FILE_PATH);
+                            if (attachmentPaths.length === 0) return null;
+                            const summaryType = getAttachmentSummaryType(data.FILE_PATH);
+                            const AttachmentIcon =
+                                summaryType === 'video'
+                                    ? Film
+                                    : summaryType === 'document'
+                                      ? FileText
+                                      : summaryType === 'mixed'
+                                        ? Paperclip
+                                        : ImageIcon;
+                            const colorClass =
+                                summaryType === 'video'
+                                    ? 'bg-violet-50 border-violet-200/80 text-violet-600 hover:bg-violet-100 dark:bg-violet-900/30 dark:border-violet-800/60 dark:text-violet-300'
+                                    : summaryType === 'document'
+                                      ? 'bg-amber-50 border-amber-200/80 text-amber-600 hover:bg-amber-100 dark:bg-amber-900/30 dark:border-amber-800/60 dark:text-amber-300'
+                                      : summaryType === 'mixed'
+                                        ? 'bg-teal-50 border-teal-200/80 text-teal-600 hover:bg-teal-100 dark:bg-teal-900/30 dark:border-teal-800/60 dark:text-teal-300'
+                                        : 'bg-sky-50 border-sky-200/80 text-sky-600 hover:bg-sky-100 dark:bg-sky-900/30 dark:border-sky-800/60 dark:text-sky-300';
+
+                            return (
+                                <button
+                                    type="button"
+                                    className={`relative flex items-center justify-center gap-1 h-10 min-w-[40px] px-2.5 rounded-xl border shadow-xs shrink-0 active:scale-95 transition-all cursor-pointer ${colorClass}`}
+                                    title={`View attachments (${attachmentPaths.length})`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         if (onOpenImageDialog) {
@@ -127,9 +150,15 @@ const PraiseCard = ({
                                         }
                                     }}
                                 >
-                                    <Paperclip className="h-4 w-4" />
+                                    <AttachmentIcon className="h-4 w-4 shrink-0" />
+                                    {attachmentPaths.length > 1 && (
+                                        <span className="text-[11px] font-bold leading-none tabular-nums">
+                                            {attachmentPaths.length}
+                                        </span>
+                                    )}
                                 </button>
-                            )}
+                            );
+                        })()}
                 </div>
             </div>
 

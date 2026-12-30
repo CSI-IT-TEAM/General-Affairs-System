@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { CheckCircle, Clock, Eye, HeartPulse, Lightbulb, Mail, Star, TicketCheck, Zap } from 'lucide-react';
+import { CheckCircle, Clock, Eye, FileText, Film, HeartPulse, Image as ImageIcon, Lightbulb, Mail, Paperclip, Star, TicketCheck, Zap } from 'lucide-react';
 import { decodeBase64UTF8, removeVietnameseDiacritics } from '../lib/base64Utils';
+import { getAttachmentSummaryType, parseAttachmentPaths } from '../lib/fileUtils';
 import { ConfirmationStatusBadge, WinnerStatusBadge } from '../components/GrievanceStatusBadges';
 import {
     useReactTable,
@@ -479,30 +480,63 @@ export const useGrievanceTable = ({
                 {
                     id: 'images',
                     header: t('image'),
-                    size: 70,
+                    size: 80,
                     cell: ({ row }) => {
-                        const hasAnyImages = row.original.IMAGES_COUNT > 0;
-                        const hasUserUpload = hasAnyImages && row.original.FILE_PATH !== '';
+                        const attachmentPaths = parseAttachmentPaths(row.original.FILE_PATH);
+                        const hasAttachments = attachmentPaths.length > 0;
+                        const summaryType = getAttachmentSummaryType(row.original.FILE_PATH);
+
+                        if (!hasAttachments) {
+                            return (
+                                <div className="flex justify-center items-center">
+                                    <span className="text-gray-300 dark:text-gray-600">-</span>
+                                </div>
+                            );
+                        }
+
+                        const badgeConfig =
+                            summaryType === 'video'
+                                ? {
+                                      Icon: Film,
+                                      style: 'bg-violet-50 hover:bg-violet-100 text-violet-600 border-violet-200/80 dark:bg-violet-900/30 dark:hover:bg-violet-900/50 dark:text-violet-300 dark:border-violet-800/60',
+                                      label: 'Video attachment',
+                                  }
+                                : summaryType === 'document'
+                                  ? {
+                                        Icon: FileText,
+                                        style: 'bg-amber-50 hover:bg-amber-100 text-amber-600 border-amber-200/80 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/60',
+                                        label: 'Document attachment',
+                                    }
+                                  : summaryType === 'mixed'
+                                    ? {
+                                          Icon: Paperclip,
+                                          style: 'bg-teal-50 hover:bg-teal-100 text-teal-600 border-teal-200/80 dark:bg-teal-900/30 dark:hover:bg-teal-900/50 dark:text-teal-300 dark:border-teal-800/60',
+                                          label: 'Attachments',
+                                      }
+                                    : {
+                                          Icon: ImageIcon,
+                                          style: 'bg-sky-50 hover:bg-sky-100 text-sky-600 border-sky-200/80 dark:bg-sky-900/30 dark:hover:bg-sky-900/50 dark:text-sky-300 dark:border-sky-800/60',
+                                          label: 'Image attachment',
+                                      };
+
+                        const AttachmentIcon = badgeConfig.Icon;
 
                         return (
-                            <div className="flex justify-center items-center gap-1">
-                                {/* User uploaded image indicator */}
-                                {hasUserUpload && (
-                                    <div
-                                        className="relative h-7 w-7 flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/30 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
-                                        onClick={() => {
-                                            // Open image dialog to view user attachment
-                                            onOpenImageDialog(row.original.FILE_PATH);
-                                        }}
-                                        title="🖼️ Có ảnh đính kèm từ người yêu cầu - Click để xem"
-                                    >
-                                        <span className="text-[15px]">📎</span>
-                                    </div>
-                                )}
-                                {/* No images at all */}
-                                {!hasAnyImages && (
-                                    <span className="text-gray-300 dark:text-gray-600">-</span>
-                                )}
+                            <div className="flex justify-center items-center">
+                                <button
+                                    type="button"
+                                    className={`relative inline-flex items-center justify-center gap-1 h-8 min-w-[34px] px-2 rounded-lg border shadow-xs cursor-pointer active:scale-95 transition-all duration-150 ${badgeConfig.style}`}
+                                    onClick={() => onOpenImageDialog(row.original.FILE_PATH)}
+                                    title={`${badgeConfig.label} (${attachmentPaths.length}) - Click to view`}
+                                    aria-label={`${badgeConfig.label} (${attachmentPaths.length})`}
+                                >
+                                    <AttachmentIcon className="h-4 w-4 shrink-0" />
+                                    {attachmentPaths.length > 1 && (
+                                        <span className="text-[11px] font-bold leading-none tabular-nums">
+                                            {attachmentPaths.length}
+                                        </span>
+                                    )}
+                                </button>
                             </div>
                         );
                     }

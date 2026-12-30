@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Search, FileX2, RefreshCw, CalendarIcon, X, LayoutList, AlertTriangle, HeartHandshake, ChevronUp, ChevronDown, SlidersHorizontal, Trophy, CircleStar, Sparkles, CheckCircle, Info, Star, Users, Image as ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, FileX2, RefreshCw, CalendarIcon, X, LayoutList, AlertTriangle, HeartHandshake, ChevronUp, ChevronDown, SlidersHorizontal, Trophy, CircleStar, Sparkles, CheckCircle, Info, Star, Users, Image as ImageIcon, Film, FileText } from "lucide-react";
 import { getGrievanceRegistration, saveGrievanceRegistration } from "../../api/grievance";
 import { format, subMonths } from "date-fns";
 import { Button } from '../../components/ui/button';
@@ -21,6 +21,7 @@ import { cn } from "../../lib/utils";
 import PraiseCard from "../../components/Card/Praise";
 import { removeVietnameseDiacritics } from "../../lib/base64Utils";
 import { decodeBase64UTF8 } from "../../lib/base64Utils";
+import { getAttachmentType, getFileExtension, getFileNameFromUrl, parseAttachmentPaths } from "../../lib/fileUtils";
 
 const getDefaultDateRange = (baseDate = new Date()) => {
     const to = new Date(baseDate);
@@ -361,13 +362,11 @@ const GrievancePage = () => {
     // ========================================================================
 
     const handleThumbClick = (imgPath) => {
-        const thumb = imgPath
-            .split(";")
-            .map((x) => x.trim())
-            .filter(Boolean);
+        const thumb = parseAttachmentPaths(imgPath);
+        if (thumb.length === 0) return;
         const newData = thumb.map((item, index) => ({
             id: index,
-            title: `image_${index}`,
+            title: getFileNameFromUrl(item, `attachment_${index + 1}`),
             description: t('reg_license'),
             image: item
         }));
@@ -1838,13 +1837,31 @@ const GrievancePage = () => {
                                                                         <td className="px-3 py-3 align-middle text-slate-600 dark:text-slate-300 break-words">{getTopicLabel(person.TOPIC || person.TOPIC_NAME, t) || '—'}</td>
                                                                         <td className="px-3 py-3 align-middle whitespace-nowrap text-slate-600 dark:text-slate-300">{person.PRAISE_DATE ? String(person.PRAISE_DATE).slice(0, 10).split('-').reverse().join('/') : '—'}</td>
                                                                         <td className="px-3 py-2.5 align-middle text-center">
-                                                                            {imagePaths.length > 0 ? (
-                                                                                <button type="button" onClick={() => handleThumbClick(person.FILE_PATH)} title={t('grievance_view_images')} aria-label={t('grievance_view_images')} className="relative inline-flex h-12 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:ring-2 hover:ring-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all">
-                                                                                    <ImageIcon className="absolute h-5 w-5 text-slate-400" aria-hidden="true" />
-                                                                                    <img src={imagePaths[0]} alt={t('grievance_praise_image')} loading="lazy" className="relative h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
-                                                                                    {imagePaths.length > 1 && <span className="absolute bottom-0 right-0 rounded-tl-md bg-slate-900/80 px-1.5 py-0.5 text-xs font-bold text-white">+{imagePaths.length - 1}</span>}
-                                                                                </button>
-                                                                            ) : <span className="text-slate-400">—</span>}
+                                                                            {imagePaths.length > 0 ? (() => {
+                                                                                const firstType = getAttachmentType(imagePaths[0]);
+                                                                                const firstExt = getFileExtension(imagePaths[0]);
+                                                                                return (
+                                                                                    <button type="button" onClick={() => handleThumbClick(person.FILE_PATH)} title={t('grievance_view_images')} aria-label={t('grievance_view_images')} className="relative inline-flex h-12 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:ring-2 hover:ring-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-all cursor-pointer">
+                                                                                        {firstType === 'image' ? (
+                                                                                            <>
+                                                                                                <ImageIcon className="absolute h-5 w-5 text-slate-400" aria-hidden="true" />
+                                                                                                <img src={imagePaths[0]} alt={t('grievance_praise_image')} loading="lazy" className="relative h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                                                                                            </>
+                                                                                        ) : firstType === 'video' ? (
+                                                                                            <div className="flex flex-col items-center justify-center text-violet-600 dark:text-violet-400">
+                                                                                                <Film className="h-4 w-4" aria-hidden="true" />
+                                                                                                <span className="text-[9px] font-bold uppercase leading-tight">{firstExt || 'VID'}</span>
+                                                                                            </div>
+                                                                                        ) : (
+                                                                                            <div className="flex flex-col items-center justify-center text-amber-600 dark:text-amber-400">
+                                                                                                <FileText className="h-4 w-4" aria-hidden="true" />
+                                                                                                <span className="text-[9px] font-bold uppercase leading-tight">{firstExt || 'DOC'}</span>
+                                                                                            </div>
+                                                                                        )}
+                                                                                        {imagePaths.length > 1 && <span className="absolute bottom-0 right-0 rounded-tl-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-bold text-white">+{imagePaths.length - 1}</span>}
+                                                                                    </button>
+                                                                                );
+                                                                            })() : <span className="text-slate-400">—</span>}
                                                                         </td>
                                                                         <td className="px-3 py-3 align-middle text-slate-600 dark:text-slate-300">
                                                                             {person.REASON && <p className="break-words">{person.REASON}</p>}
